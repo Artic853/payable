@@ -1,5 +1,9 @@
 # Payable
 
+**Run as a local sandbox.** Use the simulator with both Razorpay variables unset, or supply a matching test-mode pair. The service rejects other key prefixes. Public status output omits connection strings and key identifiers. The audit list accepts limits of 1–200.
+
+If `PAYABLE_MANDATE_SECRET` is empty, each process creates an ephemeral signing secret. Demo mandates expire on restart in this mode. For repeatable multi-process tests, supply the same private random value through the environment. Keep the demo console and mandate issuer on localhost. They require authentication and authorization before shared deployment.
+
 [![CI](https://github.com/Artic853/payable/actions/workflows/ci.yml/badge.svg)](https://github.com/Artic853/payable/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 

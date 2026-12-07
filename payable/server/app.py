@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -300,7 +300,7 @@ def api_enrol_principal(payload: dict = Body(...)) -> dict:
 # --------------------------------------------------------------------------
 
 @app.get("/api/audit/runs", tags=["audit"])
-def api_runs(limit: int = 50) -> dict:
+def api_runs(limit: int = Query(50, ge=1, le=200)) -> dict:
     return {"backend": AUDIT.backend, "runs": AUDIT.runs(limit=limit)}
 
 
