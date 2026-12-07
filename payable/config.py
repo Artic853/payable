@@ -9,6 +9,8 @@ in -- the demo should never leave a judge guessing what was real.
 from __future__ import annotations
 
 import os
+import secrets
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -61,7 +63,7 @@ class Settings:
 
     # --- mandate signing ---
     mandate_secret: str = field(
-        default_factory=lambda: _env("PAYABLE_MANDATE_SECRET", "dev-only-mandate-secret")
+        default_factory=lambda: _env("PAYABLE_MANDATE_SECRET") or secrets.token_urlsafe(32)
     )
 
     # --- fault injection (benchmark realism) ---
@@ -69,6 +71,14 @@ class Settings:
         default_factory=lambda: float(_env("PAYABLE_PAYMENT_FAILURE_RATE", "0.12"))
     )
     seed: int = field(default_factory=lambda: _env_int("PAYABLE_SEED", 1733))
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.payment_failure_rate) or not 0 <= self.payment_failure_rate <= 1:
+            raise ValueError("PAYABLE_PAYMENT_FAILURE_RATE must be between 0 and 1")
+        if self.razorpay_key_id and not self.razorpay_key_id.startswith("rzp_test_"):
+            raise ValueError("This demo accepts Razorpay test credentials only")
+        if bool(self.razorpay_key_id) != bool(self.razorpay_key_secret):
+            raise ValueError("Provide both Razorpay test values or leave both unset")
 
     @property
     def razorpay_live(self) -> bool:
@@ -86,11 +96,11 @@ class Settings:
     def describe(self) -> dict:
         return {
             "payments": (
-                f"razorpay-api ({self.razorpay_key_id[:12]}...)"
+                "razorpay-api (test)"
                 if self.razorpay_live
                 else "simulated (no RAZORPAY_KEY_ID)"
             ),
-            "audit_log": f"redis-streams ({self.redis_url})" if self.redis_enabled else f"jsonl ({self.audit_jsonl_path.name})",
+            "audit_log": "redis-streams" if self.redis_enabled else "jsonl",
             "buyer_reasoning": f"llm ({self.llm_model})" if self.llm_live else "deterministic-planner",
             "seed": self.seed,
         }
